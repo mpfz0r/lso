@@ -42,6 +42,8 @@ class Config(BaseSettings):
     CELERY_RESULT_EXPIRES: int = 3600
     WORKER_QUEUE_NAME: str | None = None
     EXECUTABLE_TIMEOUT_SEC: int = 300
+    #: Seconds a finished playbook job stays queryable before it is dropped from memory.
+    JOB_RESULT_TTL_SEC: int = 3600
 
 
 settings = Config()

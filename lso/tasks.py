@@ -23,6 +23,7 @@ import tempfile
 import threading
 from collections.abc import Callable
 from pathlib import Path
+from time import monotonic
 from typing import Any
 from uuid import UUID
 
@@ -38,6 +39,8 @@ logger = logging.getLogger(__name__)
 #: In-memory store of playbook job results, keyed by ``job_id``.
 _job_store: dict[str, dict[str, Any]] = {}
 _job_store_lock = threading.Lock()
+#: When each finished job completed (``monotonic()``), keyed by ``job_id``. Running jobs are absent.
+_job_finished_at: dict[str, float] = {}
 
 #: ansible-runner events that describe one host's result for one task.
 _RESULT_EVENTS = {"runner_on_ok", "runner_on_failed", "runner_on_unreachable"}
@@ -81,9 +84,23 @@ def _result_record(event: dict[str, Any]) -> dict[str, Any] | None:
     return record
 
 
+def _evict_expired_jobs() -> None:
+    """Drop finished jobs that completed more than ``JOB_RESULT_TTL_SEC`` ago.
+
+    Without this every run stays in memory for the life of the process. Running
+    jobs are never dropped. The caller must hold ``_job_store_lock``.
+    """
+    cutoff = monotonic() - settings.JOB_RESULT_TTL_SEC
+    expired = [job_id for job_id, finished_at in _job_finished_at.items() if finished_at < cutoff]
+    for job_id in expired:
+        del _job_finished_at[job_id]
+        _job_store.pop(job_id, None)
+
+
 def _register_running_job(job_id: str) -> None:
-    """Mark a job as running before the playbook starts."""
+    """Mark a job as running before the playbook starts, evicting expired finished jobs."""
     with _job_store_lock:
+        _evict_expired_jobs()
         _job_store[job_id] = {
             "status": "running",
             "rc": None,
@@ -144,6 +161,7 @@ def _register_finished_job(job_id: str, runner: Runner) -> None:
             "errored": getattr(runner, "errored", False),
             "timed_out": getattr(runner, "timed_out", False),
         }
+        _job_finished_at[job_id] = monotonic()
 
 
 def get_job_status(job_id: str) -> dict[str, Any] | None:
