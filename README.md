@@ -90,6 +90,9 @@ celery -A lso.worker worker --loglevel=info -Q lso-worker-queue
 2. ThreadPoolExecutor (Local Execution)
 
 For local concurrent tasks, set `EXECUTOR=threadpool` and configure `MAX_THREAD_POOL_WORKERS`.
+Job results are held in memory and stay queryable at `GET /api/playbook/{job_id}` for
+`JOB_RESULT_TTL_SEC` seconds (default 3600) after the job finishes; poll clients must fetch
+the final status within that window.
 
 ## Contributing
 
