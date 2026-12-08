@@ -97,6 +97,19 @@ def _evict_expired_jobs() -> None:
         _job_store.pop(job_id, None)
 
 
+def register_queued_job(job_id: str) -> None:
+    """Mark a job as pending when it is handed to the thread pool, before a thread takes it up."""
+    with _job_store_lock:
+        _evict_expired_jobs()
+        _job_store[job_id] = {
+            "status": "pending",
+            "rc": None,
+            "stdout": [],
+            "stats": {},
+            "results": [],
+        }
+
+
 def _register_running_job(job_id: str) -> None:
     """Mark a job as running before the playbook starts, evicting expired finished jobs."""
     with _job_store_lock:

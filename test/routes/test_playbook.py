@@ -189,6 +189,23 @@ def test_run_playbook_threadpool_execution(
         mock_executor.submit.assert_called_once()
 
 
+def test_a_queued_job_answers_pending_until_a_thread_takes_it(client: TestClient) -> None:
+    """A job waiting for a free thread is known: a caller polling it must not take it for gone."""
+    with temporary_executor(ExecutorType.THREADPOOL), patch("lso.playbook.get_thread_pool") as mock_get_thread_pool:
+        # The pool is full: the job stays queued and never starts during the test.
+        mock_get_thread_pool.return_value = MagicMock()
+        rv = client.post("/api/playbook/", json={"playbook_name": "placeholder.yaml", "inventory": SAMPLE_INVENTORY})
+        job_id = rv.json()["job_id"]
+
+    try:
+        rv = client.get(f"/api/playbook/{job_id}")
+        assert rv.status_code == status.HTTP_200_OK
+        assert rv.json()["status"] == "pending"
+    finally:
+        with _job_store_lock:
+            _job_store.pop(job_id, None)
+
+
 def test_get_job_status_not_found(client: TestClient) -> None:
     """GET /api/playbook/{job_id} returns 404 for an unknown job."""
     unknown_id = str(uuid4())

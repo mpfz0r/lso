@@ -21,7 +21,7 @@ from pydantic import HttpUrl
 
 from lso.config import ExecutorType, settings
 from lso.schema import InventoryFile
-from lso.tasks import run_playbook_proc_task
+from lso.tasks import register_queued_job, run_playbook_proc_task
 from lso.utils import get_thread_pool
 
 
@@ -70,6 +70,9 @@ def run_playbook(
         progress_str = str(progress)
 
     if settings.EXECUTOR == ExecutorType.THREADPOOL:
+        # Known from now on: a job waiting for a free thread answers pending, not 404, so a caller
+        # polling it does not take it for gone while it waits.
+        register_queued_job(str(job_id))
         executor = get_thread_pool()
         executor_handle = executor.submit(
             run_playbook_proc_task,
