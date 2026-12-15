@@ -309,6 +309,8 @@ def run_playbook_proc_task(
     diff: bool = False,
     verbosity: int = 0,
     limit: str | None = None,
+    tags: str | None = None,
+    skip_tags: str | None = None,
     assets: list[InventoryFile] | None = None,
 ) -> None:
     """Celery task to run a playbook.
@@ -325,6 +327,8 @@ def run_playbook_proc_task(
     :param bool diff: Show diffs for file and template changes.
     :param int verbosity: Ansible verbosity level (0–4), maps to ``-v`` through ``-vvvv``.
     :param str | None limit: Limit execution to a subset of hosts (``--limit``).
+    :param str | None tags: Only run tasks carrying one of these comma-separated tags (``--tags``).
+    :param str | None skip_tags: Skip tasks carrying one of these comma-separated tags (``--skip-tags``).
     :param list[InventoryFile] | None assets: Optional non-inventory files written to ``private_data_dir/assets/``.
     :return: None
     """
@@ -361,6 +365,8 @@ def run_playbook_proc_task(
             playbook=playbook_path,
             private_data_dir=private_data_dir,
             limit=limit,
+            tags=tags,
+            skip_tags=skip_tags,
             extravars=extra_vars,
             event_handler=playbook_event_handler_factory(
                 job_id, progress, progress_is_incremental=progress_is_incremental
