@@ -100,6 +100,25 @@ def test_playbook_endpoint_check_and_diff(
     assert isinstance(response["job_id"], str)
 
 
+def test_playbook_endpoint_passes_tags_to_ansible_runner(
+    client: TestClient, mocked_ansible_runner_run: Callable
+) -> None:
+    params = {
+        "playbook_name": "placeholder.yaml",
+        "inventory": SAMPLE_INVENTORY,
+        "tags": "config,users",
+        "skip_tags": "reboot",
+    }
+    runner = MagicMock(wraps=mocked_ansible_runner_run)
+
+    with patch("lso.tasks.run", new=runner):
+        rv = client.post("/api/playbook/", json=params)
+        assert rv.status_code == status.HTTP_201_CREATED, rv.text
+
+    assert runner.call_args.kwargs["tags"] == "config,users"
+    assert runner.call_args.kwargs["skip_tags"] == "reboot"
+
+
 @responses.activate
 def test_playbook_endpoint_multi_file_inventory(
     client: TestClient, mocked_ansible_runner_run: Callable

@@ -1,0 +1,15 @@
+---
+- name: Test Ansible tags
+  hosts: localhost
+  gather_facts: false
+
+  tasks:
+    - name: Tagged alpha
+      ansible.builtin.debug:
+        msg: ran-alpha
+      tags: [alpha]
+
+    - name: Tagged beta
+      ansible.builtin.debug:
+        msg: ran-beta
+      tags: [beta]

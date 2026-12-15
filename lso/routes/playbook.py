@@ -149,6 +149,10 @@ class PlaybookRunParams(BaseModel):
     #: Limit execution to a subset of hosts. Accepts the same patterns as Ansible's ``--limit`` flag:
     #: host names, group names, comma-separated lists, or wildcard patterns.
     limit: str | None = None
+    #: Only run tasks and plays carrying one of these tags (``--tags``). A comma-separated list.
+    tags: str | None = None
+    #: Skip tasks and plays carrying one of these tags (``--skip-tags``). A comma-separated list.
+    skip_tags: str | None = None
     #: Optional list of non-inventory files needed by the playbook. Each entry has a ``path`` (relative path within
     #: the assets directory) and ``content`` (file contents as a string). Files are written to
     #: ``private_data_dir/assets/`` before execution.
@@ -210,6 +214,8 @@ def run_playbook_endpoint(params: PlaybookRunParams) -> PlaybookRunResponse:
         diff=params.diff,
         verbosity=params.verbosity,
         limit=params.limit,
+        tags=params.tags,
+        skip_tags=params.skip_tags,
         assets=params.assets,
     )
 
